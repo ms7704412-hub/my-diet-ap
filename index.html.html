@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق نظامي الغذائي</title>
+    <style>
+        :root { --primary: #2e7d32; --secondary: #4caf50; --bg: #f8f9fa; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); padding: 15px; margin: 0; text-align: center; }
+        .app-card { background: white; max-width: 500px; margin: 20px auto; padding: 25px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-top: 10px solid var(--primary); }
+        h2 { color: var(--primary); margin-bottom: 5px; }
+        p { color: #666; font-size: 0.9em; }
+        input, select { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 10px; box-sizing: border-box; font-size: 16px; }
+        button { width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 10px; cursor: pointer; font-size: 18px; font-weight: bold; margin-top: 10px; transition: 0.3s; }
+        button:hover { background: var(--secondary); transform: translateY(-2px); }
+        
+        #planResult { margin-top: 25px; display: none; text-align: right; }
+        .stats-box { background: #e8f5e9; padding: 15px; border-radius: 12px; border-right: 5px solid var(--primary); margin-bottom: 20px; }
+        .highlight { color: var(--primary); font-size: 1.4em; font-weight: bold; }
+        .macros { font-size: 0.85em; color: #555; display: flex; justify-content: space-around; margin-top: 10px; }
+        
+        .meal { background: #fff; padding: 15px; border: 1px solid #eee; border-radius: 10px; margin-bottom: 10px; position: relative; }
+        .meal b { color: var(--primary); display: block; margin-bottom: 5px; border-bottom: 1px dashed #ccc; padding-bottom: 3px; }
+    </style>
+</head>
+<body>
+
+<div class="app-card">
+    <h2>🥗 نظامك الغذائي التفصيلي</h2>
+    <p>أدخل بياناتك للحصول على حاسبة دقيقة للماكروز</p>
+    
+    <input type="number" id="age" placeholder="السن (سنة)">
+    <input type="number" id="weight" placeholder="الوزن (كيلو)">
+    <input type="number" id="height" placeholder="الطول (سم)">
+    
+    <select id="goal">
+        <option value="lose">تنشيف (خسارة دهون)</option>
+        <option value="maintain">تثبيت الوزن (صحة عامة)</option>
+        <option value="gain">تضخيم (زيادة عضلات)</option>
+    </select>
+
+    <button onclick="generatePlan()">إنشاء النظام الآن</button>
+
+    <div id="planResult">
+        <div class="stats-box">
+            <div>احتياجك اليومي: <span id="caloriesText" class="highlight">0</span> سعرة</div>
+            <div class="macros" id="macrosText"></div>
+        </div>
+        
+        <h3>🍽️ تقسيم الوجبات المقترح:</h3>
+        <div id="meals"></div>
+    </div>
+</div>
+
+<script>
+    function generatePlan() {
+        const age = parseFloat(document.getElementById('age').value);
+        const weight = parseFloat(document.getElementById('weight').value);
+        const height = parseFloat(document.getElementById('height').value);
+        const goal = document.getElementById('goal').value;
+
+        if(!age || !weight || !height) { alert("من فضلك ادخل كل البيانات"); return; }
+
+        // حساب السعرات (Mifflin-St Jeor)
+        let bmr = (10 * weight) + (6.25 * height) - (5 * age) + 5;
+        let tdee = bmr * 1.375; // نشاط متوسط
+
+        if(goal === 'lose') tdee -= 500;
+        else if(goal === 'gain') tdee += 500;
+
+        const calories = Math.round(tdee);
+        
+        // حساب الماكروز (العناصر الغذائية)
+        const protein = Math.round(weight * 2); // 2 جرام لكل كيلو
+        const fats = Math.round((calories * 0.25) / 9);
+        const carbs = Math.round((calories - (protein * 4) - (fats * 9)) / 4);
+
+        document.getElementById('caloriesText').innerText = calories;
+        document.getElementById('macrosText').innerHTML = `
+            <span>🥩 بروتين: ${protein}ج</span>
+            <span>🍞 كارب: ${carbs}ج</span>
+            <span>🥑 دهون: ${fats}ج</span>
+        `;
+
+        let mealsHTML = "";
+        if(goal === 'lose') {
+            mealsHTML = `
+                <div class="meal"><b>🍳 الإفطار:</b> 3 بيضات (2 مسلوق + 1 أومليت) + 50ج جبن قريش + خيار وجرجير.</div>
+                <div class="meal"><b>🍏 سناك:</b> ثمرة تفاح أو 10 حبات لوز.</div>
+                <div class="meal"><b>🍗 الغداء:</b> 150ج صدور دجاج مشوية + 4 ملاعق كبيرة أرز مسلوق + طبق سلطة خضراء كبير.</div>
+                <div class="meal"><b>🥙 العشاء:</b> علبة زبادي يوناني أو طبيعي + نصف حبة ثمرة فاكهة.</div>
+            `;
+        } else if(goal === 'gain') {
+            mealsHTML = `
+                <div class="meal"><b>🍳 الإفطار:</b> 4 بيضات + رغيف خبز بلدي + قطعة جبن كبيرة + زيت زيتون.</div>
+                <div class="meal"><b>🍌 سناك:</b> موزة + ملعقة كبيرة زبدة فول سوداني + كوب لبن.</div>
+                <div class="meal"><b>🥩 الغداء:</b> 200ج لحم أحمر أو دجاج + طبق أرز كبير (10 ملاعق) + خضار مطبوخ.</div>
+                <div class="meal"><b>🥣 العشاء:</b> طبق شوفان (80ج) باللبن والعسل والمكسرات.</div>
+            `;
+        } else {
+            mealsHTML = `
+                <div class="meal"><b>🍳 الإفطار:</b> بيضتين مسلوقتين + نصف رغيف + جبنة وخضار.</div>
+                <div class="meal"><b>🍗 الغداء:</b> 150ج بروتين (سمك/دجاج) + 6 ملاعق أرز + سلطة.</div>
+                <div class="meal"><b>🥙 العشاء:</b> تونة مصفاة أو بيضتين + كوب زبادي.</div>
+            `;
+        }
+
+        document.getElementById('meals').innerHTML = mealsHTML;
+        document.getElementById('planResult').style.display = 'block';
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+</script>
+
+</body>
+</html>
